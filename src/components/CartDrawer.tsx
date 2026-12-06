@@ -12,6 +12,7 @@ import {
   Tag,
 } from "lucide-react";
 import { useCart, calculateItemRentalPrice } from "@/context/cartUtils";
+import { useAuth } from "@/context/authUtils";
 import { formatPkr } from "@/lib/format";
 import { getFullImageUrl } from "@/utils/apiClient";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import { Input } from "@/components/ui/input";
 interface CartDrawerProps {
   onSelectProduct: (productId: string) => void;
   onBrowseCloset: () => void;
+  onRequireSignIn: () => void;
 }
 
 const FALLBACK_IMAGE =
@@ -28,7 +30,9 @@ const FALLBACK_IMAGE =
 export default function CartDrawer({
   onSelectProduct,
   onBrowseCloset,
+  onRequireSignIn,
 }: CartDrawerProps) {
+  const { isAuthenticated } = useAuth();
   const {
     bagItems,
     savedItems,
@@ -70,6 +74,11 @@ export default function CartDrawer({
   };
 
   const handleConfirmBox = () => {
+    if (!isAuthenticated) {
+      closeDrawer();
+      onRequireSignIn();
+      return;
+    }
     setCheckoutComplete(true);
     setTimeout(() => {
       clearBag();
@@ -464,7 +473,9 @@ export default function CartDrawer({
               onClick={handleConfirmBox}
               className="w-full h-12 rounded-full text-sm font-semibold shadow-md"
             >
-              Reserve Rental Box · {formatPkr(finalTotal)}
+              {isAuthenticated
+                ? `Proceed to Checkout · ${formatPkr(finalTotal)}`
+                : `Sign In to Checkout · ${formatPkr(finalTotal)}`}
             </Button>
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">

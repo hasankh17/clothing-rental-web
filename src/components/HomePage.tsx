@@ -22,6 +22,8 @@ interface HomePageProps {
   onNavigateBrowse: (options?: { categoryId?: string; tag?: string | null }) => void
   onNavigateHowItWorks: () => void
   onNavigatePlans: () => void
+  onNavigatePartner: () => void
+  canAccessStudio: boolean
   onNavigateListItem: () => void
 }
 
@@ -100,6 +102,8 @@ export default function HomePage({
   onNavigateBrowse,
   onNavigateHowItWorks,
   onNavigatePlans,
+  onNavigatePartner,
+  canAccessStudio,
   onNavigateListItem,
 }: HomePageProps) {
   const [products, setProducts] = useState<ProductSummaryDto[]>([])
@@ -517,16 +521,28 @@ export default function HomePage({
               Ready to stock your Pakistani designer closet
             </h3>
             <p className="text-sm text-muted-foreground max-w-md mx-auto">
-              Start the API server or publish your first bridal, formal, or festive piece in Studio to feature live arrivals here.
+              {canAccessStudio
+                ? "Start the API server or publish your first bridal, formal, or festive piece in Studio to feature live arrivals here."
+                : "Start the API server or check back shortly as partner boutiques add new bridal, formal, and festive arrivals."}
             </p>
             <div className="flex flex-wrap justify-center gap-3">
-              <Button
-                type="button"
-                onClick={onNavigateListItem}
-                className="rounded-full px-6 text-xs"
-              >
-                List First Designer Piece
-              </Button>
+              {canAccessStudio ? (
+                <Button
+                  type="button"
+                  onClick={onNavigateListItem}
+                  className="rounded-full px-6 text-xs"
+                >
+                  List First Designer Piece
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  onClick={onNavigatePartner}
+                  className="rounded-full px-6 text-xs"
+                >
+                  Partner as a Brand
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -584,10 +600,10 @@ export default function HomePage({
             <Button
               type="button"
               variant="outline"
-              onClick={onNavigateListItem}
+              onClick={onNavigatePartner}
               className="h-12 px-7 rounded-full border-primary-foreground/25 text-primary-foreground bg-transparent hover:bg-primary-foreground/10 text-sm font-semibold"
             >
-              Rent Out Your Wardrobe
+              Partner With Us (For Brands)
             </Button>
           </div>
         </div>

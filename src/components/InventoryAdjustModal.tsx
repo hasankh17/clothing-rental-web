@@ -46,13 +46,13 @@ export default function InventoryAdjustModal({ isOpen, onClose }: InventoryAdjus
     async function loadProducts() {
       try {
         setIsLoading(true)
-        const res = await productService.getProducts({ pageSize: 50 })
-        setProducts(res.items)
-        if (res.items.length > 0) {
-          setSelectedProductId(res.items[0].id)
+        const items = await productService.getMyStoreProducts()
+        setProducts(items)
+        if (items.length > 0) {
+          setSelectedProductId(items[0].id)
         }
       } catch {
-        console.error("Failed to load products")
+        console.error("Failed to load store products")
       } finally {
         setIsLoading(false)
       }

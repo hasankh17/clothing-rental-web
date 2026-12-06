@@ -1,37 +1,66 @@
 import { useState } from "react"
-import { X, Sparkles, CheckCircle2 } from "lucide-react"
+import { X, Sparkles, CheckCircle2, AlertCircle, Store } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useAuth } from "@/context/authUtils"
 
 interface SignInModalProps {
   isOpen: boolean
   onClose: () => void
-  onAuthenticated: (userName: string) => void
+  onOpenPartnerPortal: () => void
 }
 
 export default function SignInModal({
   isOpen,
   onClose,
-  onAuthenticated,
+  onOpenPartnerPortal,
 }: SignInModalProps) {
+  const { login, registerCustomer } = useAuth()
+
   const [mode, setMode] = useState<"signin" | "signup">("signin")
-  const [name, setName] = useState("")
+  const [fullName, setFullName] = useState("")
+  const [phoneNumber, setPhoneNumber] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [done, setDone] = useState(false)
 
   if (!isOpen) return null
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const resetFields = () => {
+    setErrorMessage(null)
+    setDone(false)
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const displayName =
-      name.trim() || email.split("@")[0] || "Closet Member"
-    setDone(true)
-    onAuthenticated(displayName)
-    setTimeout(() => {
-      setDone(false)
-      onClose()
-    }, 900)
+    setErrorMessage(null)
+    setIsSubmitting(true)
+
+    try {
+      if (mode === "signin") {
+        await login({ email: email.trim(), password })
+      } else {
+        await registerCustomer({
+          fullName: fullName.trim(),
+          phoneNumber: phoneNumber.trim(),
+          email: email.trim(),
+          password,
+        })
+      }
+      setDone(true)
+      setTimeout(() => {
+        setDone(false)
+        setPassword("")
+        onClose()
+      }, 700)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Authentication failed."
+      setErrorMessage(msg)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -41,7 +70,7 @@ export default function SignInModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md rounded-3xl bg-card border border-border p-8 shadow-2xl space-y-6 animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-md rounded-3xl bg-card border border-border p-8 shadow-2xl space-y-5 animate-in zoom-in-95 duration-200"
       >
         <button
           type="button"
@@ -59,27 +88,30 @@ export default function SignInModal({
               Welcome to RentMyFit
             </h3>
             <p className="text-xs text-muted-foreground">
-              Your member closet is ready.
+              Your account is signed in and ready to rent.
             </p>
           </div>
         ) : (
           <>
             <div className="space-y-1.5 text-center">
               <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.2em] font-semibold text-rose-editorial">
-                <Sparkles className="w-3 h-3" /> Member Access
+                <Sparkles className="w-3 h-3" /> Customer Account
               </span>
               <h2 className="font-serif text-3xl font-semibold text-foreground">
-                {mode === "signin" ? "Welcome Back" : "Join the Closet"}
+                {mode === "signin" ? "Welcome Back" : "Join to Rent"}
               </h2>
               <p className="text-xs text-muted-foreground">
-                Save looks, manage your rental bag, and unlock member passes.
+                Sign in to reserve outfits, save favorites, and proceed to checkout.
               </p>
             </div>
 
             <div className="grid grid-cols-2 p-1 rounded-full bg-secondary text-xs font-semibold">
               <button
                 type="button"
-                onClick={() => setMode("signin")}
+                onClick={() => {
+                  setMode("signin")
+                  resetFields()
+                }}
                 className={`py-2 rounded-full transition-all ${
                   mode === "signin"
                     ? "bg-card text-foreground shadow-xs"
@@ -90,7 +122,10 @@ export default function SignInModal({
               </button>
               <button
                 type="button"
-                onClick={() => setMode("signup")}
+                onClick={() => {
+                  setMode("signup")
+                  resetFields()
+                }}
                 className={`py-2 rounded-full transition-all ${
                   mode === "signup"
                     ? "bg-card text-foreground shadow-xs"
@@ -101,20 +136,42 @@ export default function SignInModal({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            {errorMessage && (
+              <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive flex items-center gap-2 text-xs font-medium">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-3.5">
               {mode === "signup" && (
-                <div className="space-y-1">
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Full Name
-                  </label>
-                  <Input
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Ayesha Khan"
-                    className="h-11 rounded-xl"
-                  />
-                </div>
+                <>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Full Name
+                    </label>
+                    <Input
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Ayesha Khan"
+                      className="h-11 rounded-xl"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Mobile / WhatsApp Number
+                    </label>
+                    <Input
+                      required
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      placeholder="+92 300 1234567"
+                      className="h-11 rounded-xl"
+                    />
+                  </div>
+                </>
               )}
 
               <div className="space-y-1">
@@ -138,6 +195,7 @@ export default function SignInModal({
                 <Input
                   type="password"
                   required
+                  minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
@@ -145,10 +203,35 @@ export default function SignInModal({
                 />
               </div>
 
-              <Button type="submit" className="w-full h-11 rounded-full text-xs font-semibold">
-                {mode === "signin" ? "Sign In to Closet" : "Create Free Account"}
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full h-11 rounded-full text-xs font-semibold"
+              >
+                {isSubmitting
+                  ? "Please wait..."
+                  : mode === "signin"
+                    ? "Sign In"
+                    : "Create Shopper Account"}
               </Button>
             </form>
+
+            <div className="pt-3 border-t border-border text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose()
+                  onOpenPartnerPortal()
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-rose-editorial transition-colors"
+              >
+                <Store className="w-3.5 h-3.5" />
+                Representing a clothing brand or store?{" "}
+                <span className="underline font-semibold text-foreground">
+                  Partner Portal
+                </span>
+              </button>
+            </div>
           </>
         )}
       </div>

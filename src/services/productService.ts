@@ -25,6 +25,12 @@ export const productService = {
         return apiRequest<PagedResult<ProductSummaryDto>>(`/products${query}`);
     },
     /**
+     * Get products owned by the signed-in Vendor's store (or all for Admin)
+     */
+    async getMyStoreProducts(): Promise<ProductSummaryDto[]> {
+        return apiRequest<ProductSummaryDto[]>('/products/mine');
+    },
+    /**
      * Search products with multi-facet filters
      */
     async searchProducts(search: ProductSearchRequest = {}): Promise<PagedResult<ProductSummaryDto>> {

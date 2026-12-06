@@ -40,6 +40,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { CategoryService } from "@/services/categoryServices"
 import { productService } from "@/services/productService"
 import { imageService } from "@/services/imageService"
+import { useAuth } from "@/context/authUtils"
 import { ProductStatus } from "@/types/api"
 import type { CategoryDto, ProductDetailDto } from "@/types/api"
 
@@ -96,6 +97,7 @@ const DEFAULT_FORM_VALUES: FormValues = {
 }
 
 export default function UploadProductForm() {
+  const { user } = useAuth()
   const [categories, setCategories] = useState<CategoryDto[]>([])
   const [isLoadingCategories, setIsLoadingCategories] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -112,7 +114,10 @@ export default function UploadProductForm() {
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: DEFAULT_FORM_VALUES,
+    defaultValues: {
+      ...DEFAULT_FORM_VALUES,
+      brand: user?.storeName || "",
+    },
   })
 
   const { fields, append, remove } = useFieldArray({

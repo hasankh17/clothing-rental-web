@@ -11,14 +11,20 @@ import {
   PlusCircle,
   User,
   Search,
+  ShieldCheck,
+  Store,
+  LogOut,
 } from "lucide-react"
 
 import { useCart } from "./context/cartUtils"
+import { useAuth } from "./context/authUtils"
 import BrandLogo from "./components/BrandLogo"
 import HomePage from "./components/HomePage"
 import ProductCatalog from "./components/ProductCatalog"
 import HowItWorksPage from "./components/HowItWorksPage"
 import PlansPage from "./components/PlansPage"
+import PartnerPortalPage from "./components/PartnerPortalPage"
+import VendorApprovals from "./components/VendorApprovals"
 import UploadProductForm from "./components/UploadProductForm"
 import CategoryManager from "./components/CategoryManager"
 import InventoryAdjustModal from "./components/InventoryAdjustModal"
@@ -31,11 +37,14 @@ type PageRoute =
   | "browse"
   | "how-it-works"
   | "plans"
+  | "partner"
   | "list-item"
   | "categories"
+  | "vendors"
 
 function App() {
   const { bagCount, savedCount, openDrawer } = useCart()
+  const { user, isAuthenticated, isAdmin, canAccessStudio, logout } = useAuth()
 
   const [activePage, setActivePage] = useState<PageRoute>("home")
   const [browseCategoryId, setBrowseCategoryId] = useState<string>("all")
@@ -46,15 +55,16 @@ function App() {
   const [showAnnouncement, setShowAnnouncement] = useState(true)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [studioMenuOpen, setStudioMenuOpen] = useState(false)
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const [isInventoryModalOpen, setIsInventoryModalOpen] = useState(false)
   const [isSignInOpen, setIsSignInOpen] = useState(false)
-  const [memberName, setMemberName] = useState<string | null>(null)
   const [drawerProductId, setDrawerProductId] = useState<string | null>(null)
 
   const navigateTo = (page: PageRoute) => {
     setActivePage(page)
     setMobileMenuOpen(false)
     setStudioMenuOpen(false)
+    setAccountMenuOpen(false)
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
@@ -70,7 +80,13 @@ function App() {
     navigateTo("browse")
   }
 
-  const isStudioPage = activePage === "list-item" || activePage === "categories"
+  const isStudioPage =
+    activePage === "list-item" ||
+    activePage === "categories" ||
+    activePage === "vendors" ||
+    activePage === "partner"
+
+  const firstName = user?.fullName?.split(" ")[0] || "Account"
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground font-sans selection:bg-rose-editorial/20">
@@ -79,7 +95,9 @@ function App() {
         <div className="bg-primary text-primary-foreground text-[11px] sm:text-xs py-2 px-4 relative z-50">
           <div className="container mx-auto flex items-center justify-center text-center pr-6">
             <p className="tracking-wide">
-              <span className="font-semibold text-[#E89A90]">Free Delivery in Lahore, Karachi &amp; Islamabad</span>{" "}
+              <span className="font-semibold text-[#E89A90]">
+                Free Delivery in Lahore, Karachi &amp; Islamabad
+              </span>{" "}
               · Complimentary Dry Cleaning ·{" "}
               <button
                 type="button"
@@ -134,7 +152,7 @@ function App() {
             </button>
           </div>
 
-          {/* Center: Desktop Primary Navigation */}
+          {/* Center: Desktop Navigation (Shopper Focused; Studio ONLY for Verified Vendors / Admins) */}
           <nav className="hidden lg:flex items-center gap-1 text-xs font-semibold tracking-wide">
             {[
               { id: "home" as const, label: "Home" },
@@ -161,69 +179,101 @@ function App() {
               )
             })}
 
-            {/* Studio / Management Dropdown */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setStudioMenuOpen(!studioMenuOpen)}
-                className={`px-4 py-2 rounded-full flex items-center gap-1 transition-all ${
-                  isStudioPage
-                    ? "bg-blush text-rose-editorial border border-rose-editorial/25"
-                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/70"
-                }`}
-              >
-                Studio <ChevronDown className="w-3.5 h-3.5" />
-              </button>
+            {/* Studio / Management Dropdown — visible ONLY to approved Vendors or Admin */}
+            {canAccessStudio && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setStudioMenuOpen(!studioMenuOpen)}
+                  className={`px-4 py-2 rounded-full flex items-center gap-1 transition-all ${
+                    isStudioPage
+                      ? "bg-blush text-rose-editorial border border-rose-editorial/25"
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/70"
+                  }`}
+                >
+                  {isAdmin ? "Admin Studio" : "Brand Studio"}{" "}
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
 
-              {studioMenuOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-30"
-                    onClick={() => setStudioMenuOpen(false)}
-                  />
-                  <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-card border border-border shadow-xl p-2 z-40 space-y-1 animate-in fade-in zoom-in-95 duration-150">
-                    <button
-                      type="button"
-                      onClick={() => navigateTo("list-item")}
-                      className="w-full px-3 py-2.5 rounded-xl text-left text-xs font-medium flex items-center gap-2.5 hover:bg-secondary transition-colors"
-                    >
-                      <PlusCircle className="w-4 h-4 text-rose-editorial" />
-                      <div>
-                        <div className="font-semibold text-foreground">List an Item</div>
-                        <div className="text-[10px] text-muted-foreground">Upload garments &amp; sizes</div>
-                      </div>
-                    </button>
+                {studioMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setStudioMenuOpen(false)}
+                    />
+                    <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-card border border-border shadow-xl p-2 z-40 space-y-1 animate-in fade-in zoom-in-95 duration-150">
+                      <button
+                        type="button"
+                        onClick={() => navigateTo("partner")}
+                        className="w-full px-3 py-2.5 rounded-xl text-left text-xs font-medium flex items-center gap-2.5 hover:bg-secondary transition-colors"
+                      >
+                        <Store className="w-4 h-4 text-rose-editorial" />
+                        <div>
+                          <div className="font-semibold text-foreground">Studio Overview</div>
+                          <div className="text-[10px] text-muted-foreground">Store dashboard</div>
+                        </div>
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => navigateTo("categories")}
-                      className="w-full px-3 py-2.5 rounded-xl text-left text-xs font-medium flex items-center gap-2.5 hover:bg-secondary transition-colors"
-                    >
-                      <FolderTree className="w-4 h-4 text-rose-editorial" />
-                      <div>
-                        <div className="font-semibold text-foreground">Categories</div>
-                        <div className="text-[10px] text-muted-foreground">Manage departments</div>
-                      </div>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateTo("list-item")}
+                        className="w-full px-3 py-2.5 rounded-xl text-left text-xs font-medium flex items-center gap-2.5 hover:bg-secondary transition-colors"
+                      >
+                        <PlusCircle className="w-4 h-4 text-rose-editorial" />
+                        <div>
+                          <div className="font-semibold text-foreground">List an Item</div>
+                          <div className="text-[10px] text-muted-foreground">Upload garments &amp; sizes</div>
+                        </div>
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStudioMenuOpen(false)
-                        setIsInventoryModalOpen(true)
-                      }}
-                      className="w-full px-3 py-2.5 rounded-xl text-left text-xs font-medium flex items-center gap-2.5 hover:bg-secondary transition-colors"
-                    >
-                      <Boxes className="w-4 h-4 text-rose-editorial" />
-                      <div>
-                        <div className="font-semibold text-foreground">Adjust Stock</div>
-                        <div className="text-[10px] text-muted-foreground">Update variant inventory</div>
-                      </div>
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStudioMenuOpen(false)
+                          setIsInventoryModalOpen(true)
+                        }}
+                        className="w-full px-3 py-2.5 rounded-xl text-left text-xs font-medium flex items-center gap-2.5 hover:bg-secondary transition-colors"
+                      >
+                        <Boxes className="w-4 h-4 text-rose-editorial" />
+                        <div>
+                          <div className="font-semibold text-foreground">Adjust Stock</div>
+                          <div className="text-[10px] text-muted-foreground">Update variant inventory</div>
+                        </div>
+                      </button>
+
+                      {isAdmin && (
+                        <>
+                          <div className="my-1 border-t border-border" />
+                          <button
+                            type="button"
+                            onClick={() => navigateTo("vendors")}
+                            className="w-full px-3 py-2.5 rounded-xl text-left text-xs font-medium flex items-center gap-2.5 hover:bg-secondary transition-colors"
+                          >
+                            <ShieldCheck className="w-4 h-4 text-rose-editorial" />
+                            <div>
+                              <div className="font-semibold text-foreground">Brand Approvals</div>
+                              <div className="text-[10px] text-muted-foreground">Verify partner stores</div>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => navigateTo("categories")}
+                            className="w-full px-3 py-2.5 rounded-xl text-left text-xs font-medium flex items-center gap-2.5 hover:bg-secondary transition-colors"
+                          >
+                            <FolderTree className="w-4 h-4 text-rose-editorial" />
+                            <div>
+                              <div className="font-semibold text-foreground">Categories</div>
+                              <div className="text-[10px] text-muted-foreground">Manage departments</div>
+                            </div>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
           </nav>
 
           {/* Right: Utility Actions */}
@@ -266,14 +316,73 @@ function App() {
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={() => setIsSignInOpen(true)}
-              className="hidden md:inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold shadow-xs hover:opacity-90 transition-opacity"
-            >
-              <User className="w-3.5 h-3.5" />
-              {memberName ? `Hi, ${memberName}` : "Sign In"}
-            </button>
+            {isAuthenticated ? (
+              <div className="relative hidden md:block">
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen(!accountMenuOpen)}
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold shadow-xs hover:opacity-90 transition-opacity"
+                >
+                  <User className="w-3.5 h-3.5" />
+                  <span>{firstName}</span>
+                  <span className="px-1.5 py-0.5 rounded-full bg-primary-foreground/15 text-[9px] uppercase tracking-wider">
+                    {user?.role}
+                  </span>
+                </button>
+
+                {accountMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setAccountMenuOpen(false)}
+                    />
+                    <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-card border border-border shadow-xl p-2 z-40 space-y-1 animate-in fade-in zoom-in-95 duration-150">
+                      <div className="px-3 py-2 border-b border-border">
+                        <div className="text-xs font-semibold text-foreground truncate">
+                          {user?.fullName}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground truncate">
+                          {user?.email}
+                        </div>
+                      </div>
+
+                      {(user?.role === "Vendor" || isAdmin) && (
+                        <button
+                          type="button"
+                          onClick={() => navigateTo("partner")}
+                          className="w-full px-3 py-2 rounded-xl text-left text-xs font-medium flex items-center gap-2 hover:bg-secondary transition-colors"
+                        >
+                          <Store className="w-3.5 h-3.5 text-rose-editorial" />
+                          <span>Brand Studio Portal</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false)
+                          logout()
+                          if (isStudioPage) navigateTo("home")
+                        }}
+                        className="w-full px-3 py-2 rounded-xl text-left text-xs font-medium flex items-center gap-2 text-destructive hover:bg-destructive/10 transition-colors"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>Sign Out</span>
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsSignInOpen(true)}
+                className="hidden md:inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold shadow-xs hover:opacity-90 transition-opacity"
+              >
+                <User className="w-3.5 h-3.5" />
+                Sign In
+              </button>
+            )}
           </div>
         </div>
 
@@ -285,8 +394,6 @@ function App() {
               { id: "browse" as const, label: "Browse Closet" },
               { id: "how-it-works" as const, label: "How It Works" },
               { id: "plans" as const, label: "Plans & Pricing" },
-              { id: "list-item" as const, label: "Studio · List an Item" },
-              { id: "categories" as const, label: "Studio · Categories" },
             ].map((item) => (
               <button
                 key={item.id}
@@ -304,27 +411,78 @@ function App() {
               </button>
             ))}
 
+            {canAccessStudio && (
+              <div className="pt-2 border-t border-border space-y-1">
+                <button
+                  type="button"
+                  onClick={() => navigateTo("list-item")}
+                  className="w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold text-foreground hover:bg-secondary"
+                >
+                  Studio · List an Item
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false)
+                    setIsInventoryModalOpen(true)
+                  }}
+                  className="w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold text-foreground hover:bg-secondary"
+                >
+                  Studio · Adjust Stock
+                </button>
+                {isAdmin && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo("vendors")}
+                      className="w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold text-foreground hover:bg-secondary"
+                    >
+                      Admin · Brand Approvals
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo("categories")}
+                      className="w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold text-foreground hover:bg-secondary"
+                    >
+                      Admin · Categories
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+
             <div className="pt-2 border-t border-border flex gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false)
-                  setIsInventoryModalOpen(true)
-                }}
+                onClick={() => navigateTo("partner")}
                 className="flex-1 py-2.5 px-3 rounded-xl border border-border text-xs font-semibold flex items-center justify-center gap-1.5"
               >
-                <Boxes className="w-3.5 h-3.5 text-rose-editorial" /> Adjust Stock
+                <Store className="w-3.5 h-3.5 text-rose-editorial" /> Brand Portal
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false)
-                  setIsSignInOpen(true)
-                }}
-                className="flex-1 py-2.5 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-semibold"
-              >
-                {memberName ? `Hi, ${memberName}` : "Sign In"}
-              </button>
+
+              {isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false)
+                    logout()
+                  }}
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-secondary text-foreground text-xs font-semibold"
+                >
+                  Sign Out ({firstName})
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false)
+                    setIsSignInOpen(true)
+                  }}
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-semibold"
+                >
+                  Sign In
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -338,6 +496,8 @@ function App() {
               onNavigateBrowse={(opts) => navigateToBrowse(opts)}
               onNavigateHowItWorks={() => navigateTo("how-it-works")}
               onNavigatePlans={() => navigateTo("plans")}
+              onNavigatePartner={() => navigateTo("partner")}
+              canAccessStudio={canAccessStudio}
               onNavigateListItem={() => navigateTo("list-item")}
             />
           </div>
@@ -372,31 +532,81 @@ function App() {
           </div>
         )}
 
+        {activePage === "partner" && (
+          <div className="animate-in fade-in duration-300">
+            <PartnerPortalPage
+              onNavigateListItem={() => navigateTo("list-item")}
+              onNavigateCategories={() => navigateTo("categories")}
+              onNavigateVendors={() => navigateTo("vendors")}
+              onOpenInventory={() => setIsInventoryModalOpen(true)}
+              onBrowseCloset={() => navigateToBrowse()}
+            />
+          </div>
+        )}
+
         {activePage === "categories" && (
           <div className="animate-in fade-in duration-300">
-            <CategoryManager />
+            {isAdmin ? (
+              <CategoryManager />
+            ) : (
+              <PartnerPortalPage
+                onNavigateListItem={() => navigateTo("list-item")}
+                onNavigateCategories={() => navigateTo("categories")}
+                onNavigateVendors={() => navigateTo("vendors")}
+                onOpenInventory={() => setIsInventoryModalOpen(true)}
+                onBrowseCloset={() => navigateToBrowse()}
+              />
+            )}
+          </div>
+        )}
+
+        {activePage === "vendors" && (
+          <div className="animate-in fade-in duration-300">
+            {isAdmin ? (
+              <VendorApprovals />
+            ) : (
+              <PartnerPortalPage
+                onNavigateListItem={() => navigateTo("list-item")}
+                onNavigateCategories={() => navigateTo("categories")}
+                onNavigateVendors={() => navigateTo("vendors")}
+                onOpenInventory={() => setIsInventoryModalOpen(true)}
+                onBrowseCloset={() => navigateToBrowse()}
+              />
+            )}
           </div>
         )}
 
         {activePage === "list-item" && (
-          <div className="flex flex-col items-center justify-center space-y-10 animate-in fade-in duration-300">
-            <div className="text-center space-y-3 max-w-2xl mx-auto">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blush text-rose-editorial border border-rose-editorial/20 text-[11px] uppercase tracking-[0.2em] font-semibold">
-                <Sparkles className="w-3.5 h-3.5" />
-                Partner &amp; Studio Portal
-              </div>
-              <h1 className="font-serif text-4xl md:text-5xl font-semibold tracking-tight text-foreground">
-                Your Closet Is an{" "}
-                <span className="italic text-rose-editorial">Asset.</span>
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                List your Pakistani bridal, Mehndi, Walima, or luxury pret outfits with PKR pricing and variant sizes.
-              </p>
-            </div>
+          <div className="animate-in fade-in duration-300">
+            {canAccessStudio ? (
+              <div className="flex flex-col items-center justify-center space-y-10">
+                <div className="text-center space-y-3 max-w-2xl mx-auto">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blush text-rose-editorial border border-rose-editorial/20 text-[11px] uppercase tracking-[0.2em] font-semibold">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {isAdmin ? "Admin Catalog Upload" : user?.storeName || "Brand Studio"}
+                  </div>
+                  <h1 className="font-serif text-4xl md:text-5xl font-semibold tracking-tight text-foreground">
+                    Publish a Designer{" "}
+                    <span className="italic text-rose-editorial">Piece.</span>
+                  </h1>
+                  <p className="text-sm text-muted-foreground">
+                    List your Pakistani bridal, Mehndi, Walima, or luxury pret outfits with PKR pricing and variant sizes.
+                  </p>
+                </div>
 
-            <div className="w-full">
-              <UploadProductForm />
-            </div>
+                <div className="w-full">
+                  <UploadProductForm />
+                </div>
+              </div>
+            ) : (
+              <PartnerPortalPage
+                onNavigateListItem={() => navigateTo("list-item")}
+                onNavigateCategories={() => navigateTo("categories")}
+                onNavigateVendors={() => navigateTo("vendors")}
+                onOpenInventory={() => setIsInventoryModalOpen(true)}
+                onBrowseCloset={() => navigateToBrowse()}
+              />
+            )}
           </div>
         )}
       </main>
@@ -477,24 +687,42 @@ function App() {
 
           <div className="lg:col-span-3 space-y-3">
             <h4 className="text-[11px] uppercase tracking-[0.18em] font-semibold text-foreground">
-              Studio Management
+              For Brands &amp; Stores
             </h4>
             <ul className="space-y-2 text-xs text-muted-foreground">
               <li>
-                <button type="button" onClick={() => navigateTo("list-item")} className="hover:text-foreground">
-                  List a Designer Item
+                <button type="button" onClick={() => navigateTo("partner")} className="hover:text-foreground">
+                  Brand Partner Portal
                 </button>
               </li>
-              <li>
-                <button type="button" onClick={() => navigateTo("categories")} className="hover:text-foreground">
-                  Manage Categories
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => setIsInventoryModalOpen(true)} className="hover:text-foreground">
-                  Adjust Variant Stock
-                </button>
-              </li>
+              {canAccessStudio && (
+                <>
+                  <li>
+                    <button type="button" onClick={() => navigateTo("list-item")} className="hover:text-foreground">
+                      List a Designer Item
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" onClick={() => setIsInventoryModalOpen(true)} className="hover:text-foreground">
+                      Adjust Variant Stock
+                    </button>
+                  </li>
+                </>
+              )}
+              {isAdmin && (
+                <>
+                  <li>
+                    <button type="button" onClick={() => navigateTo("vendors")} className="hover:text-foreground">
+                      Approve Brand Stores
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" onClick={() => navigateTo("categories")} className="hover:text-foreground">
+                      Manage Categories
+                    </button>
+                  </li>
+                </>
+              )}
             </ul>
           </div>
         </div>
@@ -518,6 +746,7 @@ function App() {
       <CartDrawer
         onSelectProduct={(id) => setDrawerProductId(id)}
         onBrowseCloset={() => navigateToBrowse()}
+        onRequireSignIn={() => setIsSignInOpen(true)}
       />
 
       <ProductDetailModal
@@ -525,15 +754,17 @@ function App() {
         onClose={() => setDrawerProductId(null)}
       />
 
-      <InventoryAdjustModal
-        isOpen={isInventoryModalOpen}
-        onClose={() => setIsInventoryModalOpen(false)}
-      />
+      {canAccessStudio && (
+        <InventoryAdjustModal
+          isOpen={isInventoryModalOpen}
+          onClose={() => setIsInventoryModalOpen(false)}
+        />
+      )}
 
       <SignInModal
         isOpen={isSignInOpen}
         onClose={() => setIsSignInOpen(false)}
-        onAuthenticated={(name) => setMemberName(name)}
+        onOpenPartnerPortal={() => navigateTo("partner")}
       />
     </div>
   )

@@ -147,12 +147,12 @@ export default function CategoryManager() {
     <div className="space-y-8">
       
       {/* 1. Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/80 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20 mb-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.18em] font-semibold bg-blush text-rose-editorial border border-rose-editorial/20 mb-2">
             <FolderTree className="w-3.5 h-3.5" /> Taxonomy &amp; Catalog Management
           </div>
-          <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-foreground">
             Category Manager
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
@@ -163,7 +163,7 @@ export default function CategoryManager() {
         <Button
           type="button"
           onClick={() => handleOpenCreate()}
-          className="rounded-full gap-2 text-xs font-semibold shadow-md"
+          className="rounded-full gap-2 text-xs font-semibold shadow-sm px-5 h-10"
         >
           <Plus className="w-4 h-4" /> Add Root Category
         </Button>
@@ -188,7 +188,7 @@ export default function CategoryManager() {
       {isLoading ? (
         <div className="space-y-4">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="h-20 bg-slate-100 dark:bg-slate-900 rounded-2xl animate-pulse" />
+            <div key={i} className="h-20 bg-secondary rounded-2xl animate-pulse" />
           ))}
         </div>
       ) : rootCategories.length > 0 ? (
@@ -199,17 +199,17 @@ export default function CategoryManager() {
             return (
               <div 
                 key={root.id}
-                className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4"
+                className="p-6 rounded-3xl bg-card border border-border shadow-xs space-y-4"
               >
                 {/* Root Category Row */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-blush text-rose-editorial flex items-center justify-center flex-shrink-0">
                       <FolderTree className="w-5 h-5" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="font-bold text-base text-slate-900 dark:text-white">
+                        <h3 className="font-semibold text-base text-foreground">
                           {root.name}
                         </h3>
                         {!root.isActive && (
@@ -223,7 +223,7 @@ export default function CategoryManager() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded-full text-muted-foreground">
+                    <span className="text-xs font-semibold px-3 py-1 bg-secondary rounded-full text-muted-foreground">
                       {subCategories.length} {subCategories.length === 1 ? "subcategory" : "subcategories"}
                     </span>
 
@@ -251,14 +251,14 @@ export default function CategoryManager() {
 
                 {/* Subcategories (Nested) */}
                 {subCategories.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-2 pl-4 border-l-2 border-slate-100 dark:border-slate-800">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-2 pl-4 border-l-2 border-border">
                     {subCategories.map((sub) => (
                       <div
                         key={sub.id}
-                        className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/60 dark:border-slate-800/80 flex items-center justify-between gap-2"
+                        className="p-3 rounded-xl bg-background border border-border flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                          <p className="text-xs font-semibold text-foreground truncate">
                             {sub.name}
                           </p>
                           <p className="text-[10px] text-muted-foreground font-mono truncate">
@@ -285,9 +285,9 @@ export default function CategoryManager() {
           })}
         </div>
       ) : (
-        <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 space-y-4">
+        <div className="text-center py-16 bg-card rounded-3xl border border-dashed border-border space-y-4">
           <FolderPlus className="w-12 h-12 text-muted-foreground mx-auto" />
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white">No categories created yet</h3>
+          <h3 className="font-serif text-2xl font-semibold text-foreground">No categories created yet</h3>
           <p className="text-xs text-muted-foreground max-w-xs mx-auto">
             Get started by creating your first department or collection.
           </p>
@@ -299,20 +299,20 @@ export default function CategoryManager() {
 
       {/* 3. Create / Edit Category Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm animate-in fade-in duration-200">
           <div 
-            className="relative w-full max-w-lg bg-white dark:bg-slate-950 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-8 space-y-6 animate-in zoom-in-95 duration-300"
+            className="relative w-full max-w-lg bg-card rounded-3xl shadow-2xl border border-border p-8 space-y-6 animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b pb-4 border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between border-b pb-4 border-border">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-blush text-rose-editorial flex items-center justify-center">
                   <FolderTree className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-lg text-slate-900 dark:text-white">
+                  <h3 className="font-serif font-semibold text-xl text-foreground">
                     {editingCategory ? "Edit Category" : "Add Category"}
                   </h3>
                   <p className="text-xs text-muted-foreground">
@@ -324,7 +324,7 @@ export default function CategoryManager() {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-muted-foreground hover:text-foreground"
+                className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-muted-foreground hover:text-foreground"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -341,7 +341,7 @@ export default function CategoryManager() {
                 <Input
                   value={name}
                   onChange={(e) => handleNameChange(e.target.value)}
-                  placeholder="e.g., Women's Evening Wear, Gala Gowns"
+                  placeholder="e.g., Bridal Lehengas, Luxury Pret, Men's Sherwanis"
                   className="h-11"
                   required
                 />

@@ -83,15 +83,15 @@ const DEFAULT_FORM_VALUES: FormValues = {
   brand: "",
   categoryId: "",
   description: "",
-  retailPrice: 500,
-  rentalPriceDaily: 35,
-  rentalPriceWeekly: 120,
-  sizeGuide: "Fits true to size. Model is 5'9\" wearing size Small.",
-  careInstructions: "Professional eco-friendly dry clean only. Steam inside-out.",
+  retailPrice: 85000,
+  rentalPriceDaily: 4500,
+  rentalPriceWeekly: 18000,
+  sizeGuide: "Standard Pakistani fit. Model is 5'7\" wearing size Small (36 chest).",
+  careInstructions: "Professional dry clean only. Store in breathable garment bag away from moisture.",
   status: ProductStatus.Active,
   variants: [
-    { size: "S", color: "Black", sku: "SKU-S-BLK", quantityTotal: 2 },
-    { size: "M", color: "Black", sku: "SKU-M-BLK", quantityTotal: 3 },
+    { size: "S", color: "Ivory", sku: "SKU-S-IVR", quantityTotal: 2 },
+    { size: "M", color: "Ivory", sku: "SKU-M-IVR", quantityTotal: 3 },
   ],
 }
 
@@ -103,7 +103,7 @@ export default function UploadProductForm() {
   const [createdProduct, setCreatedProduct] = useState<ProductDetailDto | null>(null)
 
   // Tags state
-  const [tags, setTags] = useState<string[]>(["Evening", "Formal", "Designer"])
+  const [tags, setTags] = useState<string[]>(["Bridal", "Formal", "Festive"])
   const [tagInput, setTagInput] = useState("")
 
   // Images state
@@ -214,7 +214,6 @@ export default function UploadProductForm() {
 
   // 4. Form Submit Handler
   async function onSubmit(values: FormValues) {
-    debugger;
     try {
       setIsSubmitting(true)
       setErrorMessage(null)
@@ -266,7 +265,7 @@ export default function UploadProductForm() {
   function resetForm() {
     selectedImages.forEach((img) => URL.revokeObjectURL(img.previewUrl))
     setSelectedImages([])
-    setTags(["Evening", "Formal"])
+    setTags(["Bridal", "Formal"])
     setCreatedProduct(null)
     setErrorMessage(null)
     form.reset({
@@ -278,26 +277,26 @@ export default function UploadProductForm() {
   // 5. Success Screen
   if (createdProduct) {
     return (
-      <Card className="w-full max-w-2xl mx-auto bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-green-200 dark:border-green-900 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-500">
+      <Card className="w-full max-w-2xl mx-auto bg-card border-border shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-300 rounded-3xl">
         <CardContent className="pt-12 pb-12 flex flex-col items-center justify-center text-center space-y-6">
           <div className="relative">
-            <div className="absolute inset-0 bg-green-500 rounded-full blur-xl opacity-20 animate-pulse" />
-            <CheckCircle2 className="w-20 h-20 text-green-500 relative z-10" />
+            <div className="absolute inset-0 bg-sage rounded-full blur-xl opacity-20 animate-pulse" />
+            <CheckCircle2 className="w-20 h-20 text-sage relative z-10" />
           </div>
           <div className="space-y-2">
-            <h2 className="text-3xl font-bold bg-gradient-to-br from-green-600 to-emerald-400 bg-clip-text text-transparent">
+            <h2 className="font-serif text-3xl font-semibold text-foreground">
               Item Listed Successfully!
             </h2>
-            <p className="text-slate-600 dark:text-slate-300 font-medium">
-              &ldquo;{createdProduct.name}&rdquo; is now live in your rental catalogue.
+            <p className="text-muted-foreground font-medium text-sm">
+              &ldquo;{createdProduct.name}&rdquo; is now live in your rental closet.
             </p>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded-full text-xs font-mono text-muted-foreground mt-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-secondary rounded-full text-xs font-mono text-muted-foreground mt-2">
               ID: {createdProduct.id}
             </div>
           </div>
 
           <div className="flex flex-wrap gap-4 justify-center pt-4">
-            <Button onClick={resetForm} className="px-8 rounded-full shadow-md" variant="default">
+            <Button onClick={resetForm} className="px-8 rounded-full shadow-sm" variant="default">
               <Plus className="w-4 h-4 mr-2" /> List Another Item
             </Button>
           </div>
@@ -307,16 +306,16 @@ export default function UploadProductForm() {
   }
 
   return (
-    <Card className="w-full max-w-4xl mx-auto shadow-2xl border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md overflow-hidden relative">
-      {/* Top Gradient Accent */}
-      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-emerald-400 to-primary" />
+    <Card className="w-full max-w-4xl mx-auto shadow-xl border-border bg-card overflow-hidden relative rounded-3xl">
+      {/* Top Editorial Accent */}
+      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-rose-editorial to-primary" />
 
-      <CardHeader className="space-y-2 pb-6 pt-8 border-b border-slate-100 dark:border-slate-800">
-        <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary mb-2">
+      <CardHeader className="space-y-2 pb-6 pt-8 border-b border-border">
+        <div className="w-12 h-12 bg-blush rounded-2xl flex items-center justify-center text-rose-editorial mb-2">
           <Shirt className="w-6 h-6" />
         </div>
-        <CardTitle className="text-3xl tracking-tight font-bold">List an Item for Rent</CardTitle>
-        <CardDescription className="text-base">
+        <CardTitle className="font-serif text-3xl tracking-tight font-semibold">List an Item for Rent</CardTitle>
+        <CardDescription className="text-sm">
           Fill in the product specifications, pricing, variants, and upload gallery images.
         </CardDescription>
       </CardHeader>
@@ -355,7 +354,7 @@ export default function UploadProductForm() {
                         </FormLabel>
                         <FormControl>
                           <Input
-                            placeholder="e.g., Gucci Emerald Velvet Gala Gown"
+                            placeholder="e.g., Élan Ivory Zardozi Bridal Pishwas"
                             className="h-12"
                             {...field}
                           />
@@ -376,7 +375,7 @@ export default function UploadProductForm() {
                           Brand *
                         </FormLabel>
                         <FormControl>
-                          <Input placeholder="e.g., Gucci, Chanel, Zara" className="h-12" {...field} />
+                          <Input placeholder="e.g., Élan, Sana Safinaz, Maria.B" className="h-12" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -430,7 +429,7 @@ export default function UploadProductForm() {
                         </FormLabel>
                         <FormControl>
                           <Input
-                            placeholder="e.g., gucci-emerald-velvet-gown"
+                            placeholder="e.g., elan-ivory-zardozi-pishwas"
                             className="h-12"
                             {...field}
                           />
@@ -468,7 +467,7 @@ export default function UploadProductForm() {
             {/* Section 2: Pricing */}
             <div className="space-y-6 pt-4 border-t border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-primary">
-                <DollarSign className="w-4 h-4" /> 2. Pricing &amp; Valuation
+                <DollarSign className="w-4 h-4" /> 2. Pricing &amp; Valuation (PKR)
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -478,7 +477,7 @@ export default function UploadProductForm() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-xs uppercase font-bold tracking-wider text-muted-foreground">
-                        Retail Value ($) *
+                        Retail Value (PKR) *
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -500,7 +499,7 @@ export default function UploadProductForm() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-xs uppercase font-bold tracking-wider text-muted-foreground">
-                        Daily Rental ($/day) *
+                        Daily Rental (PKR/day) *
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -522,7 +521,7 @@ export default function UploadProductForm() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-xs uppercase font-bold tracking-wider text-muted-foreground">
-                        Weekly Rental ($/week) *
+                        Weekly Rental (PKR/week) *
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -673,7 +672,7 @@ export default function UploadProductForm() {
 
               <div className="flex gap-2">
                 <Input
-                  placeholder="Type a tag (e.g. Velvet, BlackTie) and press Enter"
+                  placeholder="Type a tag (e.g. Walima, Mehndi, Velvet) and press Enter"
                   value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
                   onKeyDown={(e) => {

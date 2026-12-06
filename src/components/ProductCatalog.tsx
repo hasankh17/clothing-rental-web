@@ -10,7 +10,7 @@ import {
     ChevronLeft,
     ChevronRight,
     ShoppingBag,
-    ArrowUpDown
+    ArrowUpDown,
 } from "lucide-react"
 
 import { productService } from "@/services/productService"
@@ -30,15 +30,25 @@ import {
 } from "@/components/ui/select"
 
 const AVAILABLE_SIZES = ["XS", "S", "M", "L", "XL", "XXL"]
-const POPULAR_TAGS = ["Velvet", "BlackTie", "Gala", "Formal", "Wedding", "Summer", "Designer", "Silk"]
+const POPULAR_TAGS = ["Bridal", "Walima", "Mehndi", "Festive", "Velvet", "Organza", "Formal", "Pret"]
 
-export default function ProductCatalog() {
+interface ProductCatalogProps {
+    initialCategoryId?: string
+    initialTag?: string | null
+    initialSearchTerm?: string
+}
+
+export default function ProductCatalog({
+    initialCategoryId = "all",
+    initialTag = null,
+    initialSearchTerm = "",
+}: ProductCatalogProps) {
     // Search & Filter States
-    const [searchTerm, setSearchTerm] = useState("")
-    const [debouncedSearch, setDebouncedSearch] = useState("")
-    const [selectedCategory, setSelectedCategory] = useState<string>("all")
+    const [searchTerm, setSearchTerm] = useState(initialSearchTerm)
+    const [debouncedSearch, setDebouncedSearch] = useState(initialSearchTerm)
+    const [selectedCategory, setSelectedCategory] = useState<string>(initialCategoryId)
     const [selectedSize, setSelectedSize] = useState<string | null>(null)
-    const [selectedTag, setSelectedTag] = useState<string | null>(null)
+    const [selectedTag, setSelectedTag] = useState<string | null>(initialTag)
     const [minPrice, setMinPrice] = useState<string>("")
     const [maxPrice, setMaxPrice] = useState<string>("")
     const [inStockOnly, setInStockOnly] = useState(false)
@@ -50,16 +60,17 @@ export default function ProductCatalog() {
     const [pagedData, setPagedData] = useState<PagedResult<ProductSummaryDto>>({
         items: [],
         pageNumber: 1,
-        pageSize: 8,
+        pageSize: 9,
         totalCount: 0,
         totalPages: 1,
         hasPreviousPage: false,
         hasNextPage: false,
     })
     const [isLoading, setIsLoading] = useState(true)
+    const [apiError, setApiError] = useState(false)
     const [showMobileFilters, setShowMobileFilters] = useState(false)
 
-    // 1. Debounce Search Input (350ms)
+    // 1. Debounce Search Input
     useEffect(() => {
         const handler = setTimeout(() => {
             setDebouncedSearch(searchTerm)
@@ -81,11 +92,12 @@ export default function ProductCatalog() {
         loadCategories()
     }, [])
 
-    // 3. Fetch Catalog Products with Filters & Search
+    // 3. Fetch Catalog Products
     useEffect(() => {
         async function fetchCatalog() {
             try {
                 setIsLoading(true)
+                setApiError(false)
                 const res = await productService.searchProducts({
                     searchTerm: debouncedSearch.trim() || undefined,
                     categoryId: selectedCategory === "all" ? undefined : selectedCategory,
@@ -101,6 +113,7 @@ export default function ProductCatalog() {
                 setPagedData(res)
             } catch (err) {
                 console.error("Failed to fetch products:", err)
+                setApiError(true)
             } finally {
                 setIsLoading(false)
             }
@@ -117,15 +130,14 @@ export default function ProductCatalog() {
         inStockOnly,
         sortBy,
         pagedData.pageNumber,
+        pagedData.pageSize,
     ])
 
-    // Handle Category Filter Pill Click
     const handleCategoryChange = (catId: string) => {
         setSelectedCategory(catId)
         setPagedData((prev) => ({ ...prev, pageNumber: 1 }))
     }
 
-    // Clear All Filters
     const handleClearAll = () => {
         setSearchTerm("")
         setDebouncedSearch("")
@@ -150,29 +162,28 @@ export default function ProductCatalog() {
 
     return (
         <div className="space-y-8">
-
-            {/* 1. Header & Hero Search Bar */}
-            <div className="flex flex-col items-center text-center space-y-4 max-w-3xl mx-auto pb-4">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-                    <Sparkles className="w-3.5 h-3.5" /> High-End Rental Collection
+            {/* Editorial Closet Header */}
+            <div className="rounded-3xl bg-gradient-to-br from-blush via-card to-champagne/60 border border-border px-6 py-10 md:px-12 md:py-12 text-center space-y-5 shadow-xs">
+                <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11px] uppercase tracking-[0.2em] font-semibold bg-card text-rose-editorial border border-rose-editorial/20">
+                    <Sparkles className="w-3.5 h-3.5" /> The Curated Closet
                 </div>
 
-                <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                    Explore the Wardrobe
-                </h2>
+                <h1 className="font-serif text-4xl md:text-6xl font-semibold tracking-tight text-foreground">
+                    Browse Designer Styles
+                </h1>
 
-                <p className="text-sm text-muted-foreground max-w-md">
-                    Discover verified designer evening gowns, suits, and gala outfits available for rent.
+                <p className="text-sm text-muted-foreground max-w-lg mx-auto leading-relaxed">
+                    Discover Pakistani bridal lehengas, Mehndi shararas, Walima pishwas, and luxury pret—professionally dry-cleaned and delivered to your doorstep.
                 </p>
 
                 {/* Search Input */}
-                <div className="relative w-full pt-2">
-                    <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <div className="relative max-w-2xl mx-auto pt-1">
+                    <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <Input
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder="Search by designer, dress title, or style (e.g. Gucci, Velvet, Gala)..."
-                        className="h-13 pl-12 pr-10 text-sm rounded-2xl shadow-md border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus-visible:ring-primary"
+                        placeholder="Search by designer, outfit, or event (e.g. Élan, Velvet, Walima, Mehndi)..."
+                        className="h-12 pl-11 pr-10 text-sm rounded-full shadow-sm border-border bg-card focus-visible:ring-rose-editorial"
                     />
                     {searchTerm && (
                         <button
@@ -186,18 +197,19 @@ export default function ProductCatalog() {
                 </div>
             </div>
 
-            {/* 2. Top Category Pills Bar */}
-            <div className="flex items-center justify-between gap-4 overflow-x-auto pb-2 border-b border-slate-200/80 dark:border-slate-800 scrollbar-none">
+            {/* Category Pills Bar & Desktop Sort */}
+            <div className="flex items-center justify-between gap-4 overflow-x-auto pb-3 border-b border-border scrollbar-none">
                 <div className="flex items-center gap-2">
                     <button
                         type="button"
                         onClick={() => handleCategoryChange("all")}
-                        className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${selectedCategory === "all"
-                                ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-md"
-                                : "bg-slate-100 dark:bg-slate-800 text-muted-foreground hover:text-foreground"
-                            }`}
+                        className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                            selectedCategory === "all"
+                                ? "bg-primary text-primary-foreground shadow-xs"
+                                : "bg-secondary text-muted-foreground hover:text-foreground"
+                        }`}
                     >
-                        All Items
+                        All Styles
                     </button>
 
                     {categories.map((cat) => (
@@ -205,23 +217,24 @@ export default function ProductCatalog() {
                             key={cat.id}
                             type="button"
                             onClick={() => handleCategoryChange(cat.id)}
-                            className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${selectedCategory === cat.id
-                                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-md"
-                                    : "bg-slate-100 dark:bg-slate-800 text-muted-foreground hover:text-foreground"
-                                }`}
+                            className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                                selectedCategory === cat.id
+                                    ? "bg-primary text-primary-foreground shadow-xs"
+                                    : "bg-secondary text-muted-foreground hover:text-foreground"
+                            }`}
                         >
                             {cat.name}
                         </button>
                     ))}
                 </div>
 
-                {/* Desktop Sort Dropdown */}
-                <div className="hidden lg:flex items-center gap-2 flex-shrink-0">
-                    <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+                {/* Desktop Sort */}
+                <div className="hidden lg:flex items-center gap-2 shrink-0">
+                    <span className="text-xs font-medium text-muted-foreground flex items-center gap-1">
                         <ArrowUpDown className="w-3.5 h-3.5" /> Sort:
                     </span>
-                    <Select value={sortBy} onValueChange={(val: any) => setSortBy(val)}>
-                        <SelectTrigger className="w-[170px] h-9 text-xs rounded-full">
+                    <Select value={sortBy} onValueChange={(val: unknown) => setSortBy(val as typeof sortBy)}>
+                        <SelectTrigger className="w-[175px] h-9 text-xs rounded-full bg-card">
                             <SelectValue>
                                 {sortBy === "Newest" && "Newest Arrivals"}
                                 {sortBy === "PriceAsc" && "Price: Low to High"}
@@ -239,21 +252,21 @@ export default function ProductCatalog() {
                 </div>
             </div>
 
-            {/* 3. Main Grid Layout (Sidebar Filters + Results) */}
+            {/* Sidebar Filters + Product Results */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-
                 {/* Mobile Filter Toggle */}
                 <div className="lg:hidden flex items-center justify-between col-span-12">
                     <Button
+                        type="button"
                         variant="outline"
                         onClick={() => setShowMobileFilters(!showMobileFilters)}
-                        className="rounded-full gap-2 text-xs"
+                        className="rounded-full gap-2 text-xs bg-card"
                     >
                         <SlidersHorizontal className="w-4 h-4" /> Filters {hasActiveFilters && "(Active)"}
                     </Button>
 
-                    <Select value={sortBy} onValueChange={(val: any) => setSortBy(val)}>
-                        <SelectTrigger className="w-[160px] h-9 text-xs rounded-full">
+                    <Select value={sortBy} onValueChange={(val: unknown) => setSortBy(val as typeof sortBy)}>
+                        <SelectTrigger className="w-[160px] h-9 text-xs rounded-full bg-card">
                             <SelectValue>
                                 {sortBy === "Newest" && "Newest"}
                                 {sortBy === "PriceAsc" && "Price: Low to High"}
@@ -270,18 +283,21 @@ export default function ProductCatalog() {
                     </Select>
                 </div>
 
-                {/* Sidebar Filters */}
-                <aside className={`lg:col-span-3 space-y-6 ${showMobileFilters ? "block" : "hidden lg:block"} bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm`}>
-
-                    <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-                        <h3 className="font-bold text-sm tracking-wide uppercase text-slate-900 dark:text-white flex items-center gap-2">
-                            <SlidersHorizontal className="w-4 h-4 text-primary" /> Filters
+                {/* Filter Sidebar */}
+                <aside
+                    className={`lg:col-span-3 space-y-6 ${
+                        showMobileFilters ? "block" : "hidden lg:block"
+                    } bg-card p-6 rounded-2xl border border-border shadow-xs lg:sticky lg:top-24`}
+                >
+                    <div className="flex items-center justify-between pb-4 border-b border-border">
+                        <h3 className="font-semibold text-xs tracking-[0.16em] uppercase text-foreground flex items-center gap-2">
+                            <SlidersHorizontal className="w-3.5 h-3.5 text-rose-editorial" /> Refine Closet
                         </h3>
                         {hasActiveFilters && (
                             <button
                                 type="button"
                                 onClick={handleClearAll}
-                                className="text-xs text-primary font-semibold hover:underline flex items-center gap-1"
+                                className="text-xs text-rose-editorial font-semibold hover:underline flex items-center gap-1"
                             >
                                 <RotateCcw className="w-3 h-3" /> Reset
                             </button>
@@ -289,8 +305,10 @@ export default function ProductCatalog() {
                     </div>
 
                     {/* Size Filter */}
-                    <div className="space-y-2">
-                        <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Size</label>
+                    <div className="space-y-2.5">
+                        <label className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                            Size
+                        </label>
                         <div className="grid grid-cols-3 gap-2">
                             {AVAILABLE_SIZES.map((size) => {
                                 const isSelected = selectedSize === size
@@ -302,10 +320,11 @@ export default function ProductCatalog() {
                                             setSelectedSize(isSelected ? null : size)
                                             setPagedData((prev) => ({ ...prev, pageNumber: 1 }))
                                         }}
-                                        className={`py-2 text-xs font-bold rounded-xl border transition-all ${isSelected
-                                                ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm"
-                                                : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 text-muted-foreground hover:text-foreground"
-                                            }`}
+                                        className={`py-2 text-xs font-semibold rounded-full border transition-all ${
+                                            isSelected
+                                                ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                                                : "bg-background border-border text-muted-foreground hover:text-foreground"
+                                        }`}
                                     >
                                         {size}
                                     </button>
@@ -314,9 +333,11 @@ export default function ProductCatalog() {
                         </div>
                     </div>
 
-                    {/* Tags Filter */}
-                    <div className="space-y-2">
-                        <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Occasion &amp; Tags</label>
+                    {/* Occasion & Tags Filter */}
+                    <div className="space-y-2.5">
+                        <label className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                            Occasion &amp; Vibe
+                        </label>
                         <div className="flex flex-wrap gap-1.5">
                             {POPULAR_TAGS.map((tag) => {
                                 const isSelected = selectedTag === tag
@@ -328,21 +349,24 @@ export default function ProductCatalog() {
                                             setSelectedTag(isSelected ? null : tag)
                                             setPagedData((prev) => ({ ...prev, pageNumber: 1 }))
                                         }}
-                                        className={`px-2.5 py-1 text-xs font-medium rounded-md border flex items-center gap-1 transition-all ${isSelected
-                                                ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm"
-                                                : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 text-muted-foreground hover:text-foreground"
-                                            }`}
+                                        className={`px-3 py-1 text-xs font-medium rounded-full border flex items-center gap-1 transition-all ${
+                                            isSelected
+                                                ? "bg-rose-editorial text-white border-rose-editorial shadow-xs"
+                                                : "bg-background border-border text-muted-foreground hover:text-foreground"
+                                        }`}
                                     >
-                                        <TagIcon className="w-3 h-3" /> #{tag}
+                                        <TagIcon className="w-3 h-3" /> {tag}
                                     </button>
                                 )
                             })}
                         </div>
                     </div>
 
-                    {/* Price Range Filter */}
-                    <div className="space-y-2">
-                        <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Price/Day ($)</label>
+                    {/* Price Range */}
+                    <div className="space-y-2.5">
+                        <label className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                            Daily Rate (PKR)
+                        </label>
                         <div className="flex items-center gap-2">
                             <Input
                                 type="number"
@@ -352,9 +376,9 @@ export default function ProductCatalog() {
                                     setMinPrice(e.target.value)
                                     setPagedData((prev) => ({ ...prev, pageNumber: 1 }))
                                 }}
-                                className="h-9 text-xs"
+                                className="h-9 text-xs rounded-xl bg-background"
                             />
-                            <span className="text-muted-foreground text-xs">-</span>
+                            <span className="text-muted-foreground text-xs">—</span>
                             <Input
                                 type="number"
                                 placeholder="Max"
@@ -363,14 +387,14 @@ export default function ProductCatalog() {
                                     setMaxPrice(e.target.value)
                                     setPagedData((prev) => ({ ...prev, pageNumber: 1 }))
                                 }}
-                                className="h-9 text-xs"
+                                className="h-9 text-xs rounded-xl bg-background"
                             />
                         </div>
                     </div>
 
-                    {/* In-Stock Only Toggle */}
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                        <label className="flex items-center gap-2.5 text-xs font-semibold cursor-pointer">
+                    {/* In-Stock Toggle */}
+                    <div className="pt-3 border-t border-border">
+                        <label className="flex items-center gap-2.5 text-xs font-medium cursor-pointer text-foreground">
                             <input
                                 type="checkbox"
                                 checked={inStockOnly}
@@ -378,72 +402,62 @@ export default function ProductCatalog() {
                                     setInStockOnly(e.target.checked)
                                     setPagedData((prev) => ({ ...prev, pageNumber: 1 }))
                                 }}
-                                className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary"
+                                className="w-4 h-4 rounded border-border accent-rose-editorial"
                             />
-                            <span>In-Stock Items Only</span>
+                            <span>Ready to Ship Now</span>
                         </label>
                     </div>
-
                 </aside>
 
                 {/* Results Grid */}
                 <section className="lg:col-span-9 space-y-6">
+                    {/* Active Filters & Result Count */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs text-muted-foreground">
+                            Showing <span className="font-semibold text-foreground">{pagedData.totalCount}</span> curated pieces
+                        </p>
 
-                    {/* Active Filters Bar */}
-                    {hasActiveFilters && (
-                        <div className="flex flex-wrap items-center gap-2 pb-2">
-                            <span className="text-xs text-muted-foreground font-semibold">Active:</span>
+                        {hasActiveFilters && (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                {debouncedSearch && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-secondary text-foreground">
+                                        &ldquo;{debouncedSearch}&rdquo;
+                                        <button type="button" onClick={() => setSearchTerm("")}><X className="w-3 h-3" /></button>
+                                    </span>
+                                )}
+                                {selectedCategory !== "all" && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-secondary text-foreground">
+                                        {categories.find((c) => c.id === selectedCategory)?.name || "Category"}
+                                        <button type="button" onClick={() => setSelectedCategory("all")}><X className="w-3 h-3" /></button>
+                                    </span>
+                                )}
+                                {selectedSize && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-secondary text-foreground">
+                                        Size {selectedSize}
+                                        <button type="button" onClick={() => setSelectedSize(null)}><X className="w-3 h-3" /></button>
+                                    </span>
+                                )}
+                                {selectedTag && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-blush text-rose-editorial">
+                                        #{selectedTag}
+                                        <button type="button" onClick={() => setSelectedTag(null)}><X className="w-3 h-3" /></button>
+                                    </span>
+                                )}
+                                {inStockOnly && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-sage/15 text-sage">
+                                        <Check className="w-3 h-3" /> Available Now
+                                        <button type="button" onClick={() => setInStockOnly(false)}><X className="w-3 h-3" /></button>
+                                    </span>
+                                )}
+                            </div>
+                        )}
+                    </div>
 
-                            {debouncedSearch && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-slate-100 dark:bg-slate-800">
-                                    Search: "{debouncedSearch}"
-                                    <button type="button" onClick={() => setSearchTerm("")}><X className="w-3 h-3" /></button>
-                                </span>
-                            )}
-
-                            {selectedCategory !== "all" && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-slate-100 dark:bg-slate-800">
-                                    Category: {categories.find((c) => c.id === selectedCategory)?.name}
-                                    <button type="button" onClick={() => setSelectedCategory("all")}><X className="w-3 h-3" /></button>
-                                </span>
-                            )}
-
-                            {selectedSize && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-slate-100 dark:bg-slate-800">
-                                    Size: {selectedSize}
-                                    <button type="button" onClick={() => setSelectedSize(null)}><X className="w-3 h-3" /></button>
-                                </span>
-                            )}
-
-                            {selectedTag && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-slate-100 dark:bg-slate-800">
-                                    #{selectedTag}
-                                    <button type="button" onClick={() => setSelectedTag(null)}><X className="w-3 h-3" /></button>
-                                </span>
-                            )}
-
-                            {inStockOnly && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                                    <Check className="w-3 h-3" /> In Stock Only
-                                    <button type="button" onClick={() => setInStockOnly(false)}><X className="w-3 h-3" /></button>
-                                </span>
-                            )}
-
-                            <button
-                                type="button"
-                                onClick={handleClearAll}
-                                className="text-xs text-muted-foreground hover:text-destructive underline ml-2"
-                            >
-                                Clear all
-                            </button>
-                        </div>
-                    )}
-
-                    {/* Product Cards */}
+                    {/* Product Grid */}
                     {isLoading ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                             {[...Array(6)].map((_, i) => (
-                                <div key={i} className="rounded-2xl bg-slate-100 dark:bg-slate-900 h-[420px] animate-pulse" />
+                                <div key={i} className="rounded-2xl bg-secondary/70 h-[430px] animate-pulse" />
                             ))}
                         </div>
                     ) : pagedData.items.length > 0 ? (
@@ -457,26 +471,35 @@ export default function ProductCatalog() {
                             ))}
                         </div>
                     ) : (
-                        /* Empty State */
-                        <div className="text-center py-20 bg-white/50 dark:bg-slate-900/50 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 space-y-4">
-                            <div className="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-muted-foreground">
-                                <ShoppingBag className="w-8 h-8" />
+                        <div className="text-center py-20 bg-card rounded-3xl border border-dashed border-border space-y-4 px-6">
+                            <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center mx-auto text-muted-foreground">
+                                <ShoppingBag className="w-7 h-7" />
                             </div>
-                            <h3 className="text-xl font-bold text-slate-900 dark:text-white">No rental items found</h3>
-                            <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-                                Try adjusting your search keywords or clearing some filters.
+                            <h3 className="font-serif text-2xl font-semibold text-foreground">
+                                {apiError ? "Connecting to your closet..." : "No matching pieces found"}
+                            </h3>
+                            <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                                {apiError
+                                    ? "Start the ClothingRental.API backend or check your connection to view live catalog inventory."
+                                    : "Try adjusting your search keywords or clearing a few filters to explore more looks."}
                             </p>
-                            <Button type="button" onClick={handleClearAll} variant="outline" className="rounded-full">
-                                Reset All Filters
-                            </Button>
+                            {!apiError && (
+                                <Button type="button" onClick={handleClearAll} variant="outline" className="rounded-full">
+                                    Reset All Filters
+                                </Button>
+                            )}
                         </div>
                     )}
 
-                    {/* Pagination Controls */}
+                    {/* Pagination */}
                     {pagedData.totalPages > 1 && (
-                        <div className="flex items-center justify-between pt-8 border-t border-slate-200/80 dark:border-slate-800">
+                        <div className="flex items-center justify-between pt-8 border-t border-border">
                             <div className="text-xs text-muted-foreground">
-                                Showing <span className="font-semibold text-foreground">{(pagedData.pageNumber - 1) * pagedData.pageSize + 1}</span> to{" "}
+                                Showing{" "}
+                                <span className="font-semibold text-foreground">
+                                    {(pagedData.pageNumber - 1) * pagedData.pageSize + 1}
+                                </span>{" "}
+                                to{" "}
                                 <span className="font-semibold text-foreground">
                                     {Math.min(pagedData.pageNumber * pagedData.pageSize, pagedData.totalCount)}
                                 </span>{" "}
@@ -495,8 +518,8 @@ export default function ProductCatalog() {
                                     <ChevronLeft className="w-4 h-4" /> Previous
                                 </Button>
 
-                                <span className="text-xs font-semibold px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded-full">
-                                    Page {pagedData.pageNumber} of {pagedData.totalPages}
+                                <span className="text-xs font-semibold px-3 py-1 bg-secondary rounded-full">
+                                    {pagedData.pageNumber} / {pagedData.totalPages}
                                 </span>
 
                                 <Button
@@ -512,16 +535,13 @@ export default function ProductCatalog() {
                             </div>
                         </div>
                     )}
-
                 </section>
             </div>
 
-            {/* Product Detail Modal */}
             <ProductDetailModal
                 productIdOrSlug={selectedProductId}
                 onClose={() => setSelectedProductId(null)}
             />
-
         </div>
     )
 }

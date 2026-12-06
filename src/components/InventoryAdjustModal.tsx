@@ -118,20 +118,20 @@ export default function InventoryAdjustModal({ isOpen, onClose }: InventoryAdjus
   const selectedVariant = selectedProductDetail?.variants.find((v) => v.id === selectedVariantId)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-300">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm animate-in fade-in duration-200" onClick={onClose}>
       <div 
-        className="relative w-full max-w-lg bg-white dark:bg-slate-950 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-8 space-y-6 animate-in zoom-in-95 duration-300"
+        className="relative w-full max-w-lg bg-card rounded-3xl shadow-2xl border border-border p-8 space-y-6 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         
         {/* Header */}
-        <div className="flex items-center justify-between border-b pb-4 border-slate-100 dark:border-slate-800">
+        <div className="flex items-center justify-between border-b pb-4 border-border">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-blush text-rose-editorial flex items-center justify-center">
               <Boxes className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-lg text-slate-900 dark:text-white">
+              <h3 className="font-serif font-semibold text-xl text-foreground">
                 Adjust Variant Stock
               </h3>
               <p className="text-xs text-muted-foreground">
@@ -143,7 +143,7 @@ export default function InventoryAdjustModal({ isOpen, onClose }: InventoryAdjus
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-muted-foreground hover:text-foreground"
+            className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-muted-foreground hover:text-foreground"
           >
             <X className="w-4 h-4" />
           </button>
@@ -229,9 +229,9 @@ export default function InventoryAdjustModal({ isOpen, onClose }: InventoryAdjus
 
           {/* Current Stock Banner */}
           {selectedVariant && (
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs">
+            <div className="p-3.5 rounded-xl bg-secondary/70 border border-border flex items-center justify-between text-xs">
               <span className="text-muted-foreground font-medium">Current Available Stock:</span>
-              <span className="font-bold text-primary text-sm">{selectedVariant.quantityAvailable} units</span>
+              <span className="font-bold text-rose-editorial text-sm">{selectedVariant.quantityAvailable} units</span>
             </div>
           )}
 

@@ -11,6 +11,8 @@ import {
   ShieldCheck,
   RefreshCw,
   LogOut,
+  Eye,
+  EyeOff,
 } from "lucide-react"
 import { useAuth } from "@/context/authUtils"
 import { Button } from "@/components/ui/button"
@@ -48,6 +50,7 @@ export default function PartnerPortalPage({
   const [mode, setMode] = useState<"login" | "apply">("login")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
   const [fullName, setFullName] = useState("")
   const [phoneNumber, setPhoneNumber] = useState("")
   const [storeName, setStoreName] = useState("")
@@ -409,15 +412,29 @@ export default function PartnerPortalPage({
             <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Password *
             </label>
-            <Input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="h-11 rounded-xl"
-            />
+            <div className="relative">
+              <Input
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="h-11 rounded-xl pr-11"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-1"
+              >
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
+              </button>
+            </div>
           </div>
 
           {mode === "apply" && (

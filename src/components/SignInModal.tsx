@@ -1,5 +1,13 @@
-import { useState } from "react"
-import { X, Sparkles, CheckCircle2, AlertCircle, Store } from "lucide-react"
+import { useEffect, useState } from "react"
+import {
+  X,
+  Sparkles,
+  CheckCircle2,
+  AlertCircle,
+  Store,
+  Eye,
+  EyeOff,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/context/authUtils"
@@ -22,15 +30,43 @@ export default function SignInModal({
   const [phoneNumber, setPhoneNumber] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen) return
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose()
+        return
+      }
+
+      if (e.key === "Backspace") {
+        const target = e.target as HTMLElement | null
+        const tag = target?.tagName
+        const isEditable =
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          Boolean(target?.isContentEditable)
+        if (!isEditable) {
+          e.preventDefault()
+        }
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [isOpen, onClose])
 
   if (!isOpen) return null
 
   const resetFields = () => {
     setErrorMessage(null)
     setDone(false)
+    setShowPassword(false)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -53,6 +89,7 @@ export default function SignInModal({
       setTimeout(() => {
         setDone(false)
         setPassword("")
+        setShowPassword(false)
         onClose()
       }, 700)
     } catch (err: unknown) {
@@ -66,10 +103,15 @@ export default function SignInModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm animate-in fade-in duration-200"
-      onClick={onClose}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose()
+        }
+      }}
     >
       <div
-        onClick={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
         className="relative w-full max-w-md rounded-3xl bg-card border border-border p-8 shadow-2xl space-y-5 animate-in zoom-in-95 duration-200"
       >
         <button
@@ -192,15 +234,29 @@ export default function SignInModal({
                 <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Password
                 </label>
-                <Input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="h-11 rounded-xl"
-                />
+                <div className="relative">
+                  <Input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="h-11 rounded-xl pr-11"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-1"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <Button

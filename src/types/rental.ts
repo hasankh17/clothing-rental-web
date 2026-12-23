@@ -2,6 +2,44 @@ export type RentalStatus = "Active" | "ReturnRequested" | "Returned" | "Cancelle
 
 export type PaymentMethod = "CashOnDelivery" | "Card" | "BankTransfer";
 
+export type DamageSeverity =
+  | "None"
+  | "MinorCovered"
+  | "Repairable"
+  | "SevereOrLost";
+
+export type DamageStatus =
+  | "None"
+  | "PendingReview"
+  | "PendingPayment"
+  | "Settled"
+  | "Waived";
+
+export interface DamagePolicyDto {
+  enableDamagePenalties: boolean;
+  coverMinorWearFree: boolean;
+  requireAdminApprovalForVendorClaims: boolean;
+  requireDamagePhotoProof: boolean;
+  lockAccountOnUnpaidPenalty: boolean;
+  faultReportWindowHours: number;
+  defaultMinorFeePkr: number;
+  defaultRepairableFeePkr: number;
+  defaultSevereFeePercent: number;
+  updatedAt: string;
+}
+
+export interface UpdateDamagePolicyRequest {
+  enableDamagePenalties: boolean;
+  coverMinorWearFree: boolean;
+  requireAdminApprovalForVendorClaims: boolean;
+  requireDamagePhotoProof: boolean;
+  lockAccountOnUnpaidPenalty: boolean;
+  faultReportWindowHours: number;
+  defaultMinorFeePkr: number;
+  defaultRepairableFeePkr: number;
+  defaultSevereFeePercent: number;
+}
+
 export interface RentalOrderDto {
   id: string;
   userId: string;
@@ -16,6 +54,7 @@ export interface RentalOrderDto {
   size: string;
   color: string;
   imageUrl?: string | null;
+  retailPrice: number;
   rentalStartDate: string;
   rentalEndDate: string;
   rentalDays: number;
@@ -30,11 +69,19 @@ export interface RentalOrderDto {
   returnRequestedAt?: string | null;
   returnedAt?: string | null;
   returnNotes?: string | null;
+  preExistingFaultNote?: string | null;
+  preExistingFaultPhotoUrl?: string | null;
+  preExistingFaultReportedAt?: string | null;
+  damageSeverity: DamageSeverity;
+  damageAmount: number;
+  damageStatus: DamageStatus;
+  damagePhotoUrl?: string | null;
 }
 
 export interface RentalEligibilityDto {
   canRentNewItem: boolean;
   isWelcomePromoEligible: boolean;
+  unpaidDamageTotalPkr: number;
   blockingReason?: string | null;
   activeRental?: RentalOrderDto | null;
 }
@@ -53,4 +100,15 @@ export interface CreateRentalOrderRequest {
 export interface ConfirmReturnRequest {
   returnNotes?: string;
   isDamaged?: boolean;
+  damageSeverity?: DamageSeverity;
+  damageAmount?: number;
+  imposePenalty?: boolean;
+  damagePhotoUrl?: string;
+}
+
+export interface UpdateRentalDamageRequest {
+  damageSeverity: DamageSeverity;
+  damageAmount: number;
+  damageStatus: DamageStatus;
+  returnNotes?: string;
 }

@@ -10,12 +10,16 @@ import {
   MapPin,
   ArrowRight,
   Lock,
+  ShieldCheck,
+  Camera,
+  Flag,
 } from "lucide-react"
 import { rentalService } from "@/services/rentalService"
 import { formatPkr } from "@/lib/format"
 import { getFullImageUrl } from "@/utils/apiClient"
-import type { RentalOrderDto } from "@/types/rental"
+import type { DamagePolicyDto, RentalOrderDto } from "@/types/rental"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 
 interface MyRentalsPageProps {
   onBrowseCloset: () => void
@@ -26,16 +30,28 @@ const FALLBACK_IMAGE =
 
 export default function MyRentalsPage({ onBrowseCloset }: MyRentalsPageProps) {
   const [orders, setOrders] = useState<RentalOrderDto[]>([])
+  const [policy, setPolicy] = useState<DamagePolicyDto | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+
+  // Pre-existing fault report state
+  const [showFaultForm, setShowFaultForm] = useState(false)
+  const [faultNote, setFaultNote] = useState("")
+  const [faultFile, setFaultFile] = useState<File | null>(null)
+  const [isReportingFault, setIsReportingFault] = useState(false)
 
   const loadOrders = async () => {
     try {
       setIsLoading(true)
       setErrorMessage(null)
-      const data = await rentalService.getMyRentals()
-      setOrders(data)
+      const [ordersData, policyData] = await Promise.all([
+        rentalService.getMyRentals(),
+        rentalService.getDamagePolicy().catch(() => null),
+      ])
+      setOrders(ordersData)
+      if (policyData) setPolicy(policyData)
     } catch (err: unknown) {
       setErrorMessage(
         err instanceof Error ? err.message : "Could not load your rentals."
@@ -47,10 +63,14 @@ export default function MyRentalsPage({ onBrowseCloset }: MyRentalsPageProps) {
 
   useEffect(() => {
     let active = true
-    rentalService
-      .getMyRentals()
-      .then((data) => {
-        if (active) setOrders(data)
+    Promise.all([
+      rentalService.getMyRentals(),
+      rentalService.getDamagePolicy().catch(() => null),
+    ])
+      .then(([ordersData, policyData]) => {
+        if (!active) return
+        setOrders(ordersData)
+        if (policyData) setPolicy(policyData)
       })
       .catch((err: unknown) => {
         if (active) {
@@ -98,12 +118,45 @@ export default function MyRentalsPage({ onBrowseCloset }: MyRentalsPageProps) {
     }
   }
 
+  const handleSubmitFault = async (e: React.FormEvent, rentalId: string) => {
+    e.preventDefault()
+    if (!faultNote.trim()) return
+
+    try {
+      setIsReportingFault(true)
+      setErrorMessage(null)
+      const updated = await rentalService.reportPreExistingFault(
+        rentalId,
+        faultNote.trim(),
+        faultFile
+      )
+      setOrders((prev) => prev.map((o) => (o.id === rentalId ? updated : o)))
+      setShowFaultForm(false)
+      setFaultNote("")
+      setFaultFile(null)
+      setSuccessMessage(
+        "Pre-existing fault logged with timestamp! You will not be blamed for this on return."
+      )
+      setTimeout(() => setSuccessMessage(null), 5000)
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Could not submit fault report."
+      )
+    } finally {
+      setIsReportingFault(false)
+    }
+  }
+
   const activeOrder = orders.find(
     (o) => o.status === "Active" || o.status === "ReturnRequested"
   )
   const pastOrders = orders.filter(
     (o) => o.status === "Returned" || o.status === "Cancelled"
   )
+  const unpaidPenaltyOrders = orders.filter(
+    (o) => o.damageStatus === "PendingPayment" && o.damageAmount > 0
+  )
+  const unpaidTotal = unpaidPenaltyOrders.reduce((s, o) => s + o.damageAmount, 0)
 
   return (
     <div className="max-w-4xl mx-auto space-y-10 pb-10">
@@ -116,7 +169,7 @@ export default function MyRentalsPage({ onBrowseCloset }: MyRentalsPageProps) {
             My Rentals
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            You can rent 1 outfit at a time. Once your active outfit is returned and confirmed, you can immediately book the next one.
+            Rent 1 outfit at a time. Once your active outfit is returned and inspected, you can immediately book the next one.
           </p>
         </div>
 
@@ -129,6 +182,56 @@ export default function MyRentalsPage({ onBrowseCloset }: MyRentalsPageProps) {
           Refresh Status
         </Button>
       </div>
+
+      {/* Zero-Deposit / Buyer Protection Guarantee Banner */}
+      {policy && (
+        <div className="p-4 rounded-2xl bg-blush/70 border border-rose-editorial/20 flex items-start gap-3 text-xs">
+          <ShieldCheck className="w-4 h-4 text-rose-editorial shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <span className="font-semibold text-foreground">
+              Zero Security Deposit · Protected Rental Policy:
+            </span>{" "}
+            <span className="text-muted-foreground">
+              {policy.coverMinorWearFree
+                ? "Minor normal wear & tear is covered free. "
+                : ""}
+              Notice an existing flaw on delivery? Report it within{" "}
+              <strong className="text-foreground">
+                {policy.faultReportWindowHours} hours
+              </strong>{" "}
+              below so you are never blamed on return.
+              {policy.requireAdminApprovalForVendorClaims
+                ? " Any store damage claims require RentMyFit Admin verification."
+                : ""}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Unpaid Damage Penalty Alert */}
+      {unpaidTotal > 0 && (
+        <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/25 flex items-start gap-3 text-xs text-destructive">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <div>
+            <div className="font-bold">
+              Unpaid Damage Assessment: {formatPkr(unpaidTotal)}
+            </div>
+            <p className="mt-0.5">
+              Please settle this approved damage balance with RentMyFit support.{" "}
+              {policy?.lockAccountOnUnpaidPenalty
+                ? "New rentals are paused until this balance is marked settled."
+                : ""}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {successMessage && (
+        <div className="p-4 rounded-2xl bg-sage/10 border border-sage/25 text-sage flex items-center gap-2 text-xs font-semibold">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{successMessage}</span>
+        </div>
+      )}
 
       {errorMessage && (
         <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive flex items-center gap-2 text-xs font-medium">
@@ -232,6 +335,79 @@ export default function MyRentalsPage({ onBrowseCloset }: MyRentalsPageProps) {
                       </span>
                     </div>
 
+                    {/* Pre-Existing Fault Protection Status / Report */}
+                    {activeOrder.preExistingFaultNote ? (
+                      <div className="p-3 rounded-xl bg-sage/10 border border-sage/25 text-xs space-y-1.5 mt-2">
+                        <div className="font-semibold text-sage flex items-center gap-1.5">
+                          <ShieldCheck className="w-4 h-4" /> Pre-Existing Fault Logged on Delivery
+                        </div>
+                        <p className="text-foreground">{activeOrder.preExistingFaultNote}</p>
+                        {activeOrder.preExistingFaultPhotoUrl && (
+                          <a
+                            href={getFullImageUrl(activeOrder.preExistingFaultPhotoUrl)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-block text-[11px] underline text-rose-editorial"
+                          >
+                            View Timestamped Photo
+                          </a>
+                        )}
+                      </div>
+                    ) : (
+                      showFaultForm && (
+                        <form
+                          onSubmit={(e) => handleSubmitFault(e, activeOrder.id)}
+                          className="p-3.5 rounded-2xl bg-secondary/70 border border-border space-y-2.5 mt-2"
+                        >
+                          <div className="text-xs font-semibold text-foreground">
+                            Report a Pre-Existing Flaw (Protects You on Return)
+                          </div>
+                          <Input
+                            required
+                            value={faultNote}
+                            onChange={(e) => setFaultNote(e.target.value)}
+                            placeholder="e.g. Small snag on inner dupatta edge noticed when unboxed"
+                            className="h-9 text-xs rounded-xl bg-card"
+                          />
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <label className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer">
+                              <Camera className="w-3.5 h-3.5 text-rose-editorial" />
+                              <span>
+                                {faultFile ? faultFile.name : "Attach photo proof (optional)"}
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                className="hidden"
+                                onChange={(e) =>
+                                  setFaultFile(e.target.files?.[0] || null)
+                                }
+                              />
+                            </label>
+                            <div className="flex gap-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setShowFaultForm(false)}
+                                className="rounded-full text-xs h-8"
+                              >
+                                Cancel
+                              </Button>
+                              <Button
+                                type="submit"
+                                size="sm"
+                                disabled={isReportingFault}
+                                className="rounded-full text-xs h-8"
+                              >
+                                {isReportingFault ? "Saving..." : "Submit Report"}
+                              </Button>
+                            </div>
+                          </div>
+                        </form>
+                      )
+                    )}
+
                     <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-border/70">
                       <div className="text-sm font-bold text-foreground">
                         {formatPkr(activeOrder.totalAmount)}{" "}
@@ -241,6 +417,19 @@ export default function MyRentalsPage({ onBrowseCloset }: MyRentalsPageProps) {
                       </div>
 
                       <div className="flex flex-wrap gap-2">
+                        {!activeOrder.preExistingFaultNote && !showFaultForm && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setShowFaultForm(true)}
+                            className="rounded-full text-xs gap-1"
+                          >
+                            <Flag className="w-3.5 h-3.5 text-rose-editorial" />
+                            Report Existing Fault
+                          </Button>
+                        )}
+
                         {activeOrder.status === "Active" && (
                           <>
                             <Button
@@ -282,12 +471,15 @@ export default function MyRentalsPage({ onBrowseCloset }: MyRentalsPageProps) {
                       You have no unreturned items
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Your account is unlocked and ready to rent your next outfit.
+                      {unpaidTotal > 0 && policy?.lockAccountOnUnpaidPenalty
+                        ? "Settle your pending damage assessment above to unlock new rentals."
+                        : "Your account is unlocked and ready to rent your next outfit."}
                     </p>
                   </div>
                 </div>
                 <Button
                   type="button"
+                  disabled={unpaidTotal > 0 && Boolean(policy?.lockAccountOnUnpaidPenalty)}
                   onClick={onBrowseCloset}
                   className="rounded-full text-xs px-5 shrink-0"
                 >
@@ -308,57 +500,95 @@ export default function MyRentalsPage({ onBrowseCloset }: MyRentalsPageProps) {
                 {pastOrders.map((order) => (
                   <div
                     key={order.id}
-                    className="p-5 rounded-2xl bg-card border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="p-5 rounded-2xl bg-card border border-border space-y-3"
                   >
-                    <div className="flex items-center gap-4">
-                      <img
-                        src={
-                          order.imageUrl
-                            ? getFullImageUrl(order.imageUrl)
-                            : FALLBACK_IMAGE
-                        }
-                        alt={order.productName}
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = FALLBACK_IMAGE
-                        }}
-                        className="w-14 h-20 object-cover rounded-xl bg-secondary shrink-0"
-                      />
-                      <div className="space-y-1">
-                        <span className="text-[10px] uppercase tracking-wider font-semibold text-rose-editorial">
-                          {order.brand}
-                        </span>
-                        <h3 className="font-semibold text-sm text-foreground">
-                          {order.productName} ({order.size})
-                        </h3>
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(order.rentalStartDate).toLocaleDateString()} ·{" "}
-                          {order.rentalDays} days · {formatPkr(order.totalAmount)}
-                        </p>
-                        {order.returnNotes && (
-                          <p className="text-[11px] text-muted-foreground italic">
-                            Note: {order.returnNotes}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="flex items-center gap-4">
+                        <img
+                          src={
+                            order.imageUrl
+                              ? getFullImageUrl(order.imageUrl)
+                              : FALLBACK_IMAGE
+                          }
+                          alt={order.productName}
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = FALLBACK_IMAGE
+                          }}
+                          className="w-14 h-20 object-cover rounded-xl bg-secondary shrink-0"
+                        />
+                        <div className="space-y-1">
+                          <span className="text-[10px] uppercase tracking-wider font-semibold text-rose-editorial">
+                            {order.brand}
+                          </span>
+                          <h3 className="font-semibold text-sm text-foreground">
+                            {order.productName} ({order.size})
+                          </h3>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(order.rentalStartDate).toLocaleDateString()} ·{" "}
+                            {order.rentalDays} days · {formatPkr(order.totalAmount)}
                           </p>
+                          {order.returnNotes && (
+                            <p className="text-[11px] text-muted-foreground italic">
+                              Inspection: {order.returnNotes}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                        {order.damageStatus !== "None" && (
+                          <span
+                            className={`px-3 py-1 rounded-full text-[11px] font-semibold ${
+                              order.damageStatus === "PendingPayment"
+                                ? "bg-destructive/15 text-destructive"
+                                : order.damageStatus === "PendingReview"
+                                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                  : "bg-sage/15 text-sage"
+                            }`}
+                          >
+                            {order.damageStatus === "PendingReview" &&
+                              `Claim Under Admin Review (${formatPkr(order.damageAmount)})`}
+                            {order.damageStatus === "PendingPayment" &&
+                              `Damage Due: ${formatPkr(order.damageAmount)}`}
+                            {order.damageStatus === "Settled" &&
+                              `Damage Settled (${formatPkr(order.damageAmount)})`}
+                            {order.damageStatus === "Waived" &&
+                              "Wear Covered / Waived (Rs. 0)"}
+                          </span>
                         )}
+
+                        <span
+                          className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold ${
+                            order.status === "Returned"
+                              ? "bg-sage/15 text-sage"
+                              : "bg-secondary text-muted-foreground"
+                          }`}
+                        >
+                          {order.status === "Returned" ? (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5" /> Returned
+                            </>
+                          ) : (
+                            <>
+                              <XCircle className="w-3.5 h-3.5" /> Cancelled
+                            </>
+                          )}
+                        </span>
                       </div>
                     </div>
 
-                    <span
-                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold self-start sm:self-center ${
-                        order.status === "Returned"
-                          ? "bg-sage/15 text-sage"
-                          : "bg-secondary text-muted-foreground"
-                      }`}
-                    >
-                      {order.status === "Returned" ? (
-                        <>
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Returned
-                        </>
-                      ) : (
-                        <>
-                          <XCircle className="w-3.5 h-3.5" /> Cancelled
-                        </>
-                      )}
-                    </span>
+                    {order.damagePhotoUrl && (
+                      <div className="text-[11px] text-muted-foreground pt-2 border-t border-border/60">
+                        <a
+                          href={getFullImageUrl(order.damagePhotoUrl)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="underline text-rose-editorial"
+                        >
+                          View Return Inspection Photo
+                        </a>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

@@ -217,6 +217,7 @@ export default function CartDrawer({
       setEligibility({
         canRentNewItem: false,
         isWelcomePromoEligible: false,
+        unpaidDamageTotalPkr: 0,
         blockingReason: `You have "${order.productName}" checked out.`,
         activeRental: order,
       });

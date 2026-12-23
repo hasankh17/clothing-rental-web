@@ -14,6 +14,9 @@ import {
   ShieldCheck,
   Store,
   LogOut,
+  Package,
+  PackageCheck,
+  Tag,
 } from "lucide-react"
 
 import { useCart } from "./context/cartUtils"
@@ -23,8 +26,11 @@ import HomePage from "./components/HomePage"
 import ProductCatalog from "./components/ProductCatalog"
 import HowItWorksPage from "./components/HowItWorksPage"
 import PlansPage from "./components/PlansPage"
+import MyRentalsPage from "./components/MyRentalsPage"
+import VendorRentalsPage from "./components/VendorRentalsPage"
 import PartnerPortalPage from "./components/PartnerPortalPage"
 import VendorApprovals from "./components/VendorApprovals"
+import PromoCodeManager from "./components/PromoCodeManager"
 import UploadProductForm from "./components/UploadProductForm"
 import CategoryManager from "./components/CategoryManager"
 import InventoryAdjustModal from "./components/InventoryAdjustModal"
@@ -37,10 +43,13 @@ type PageRoute =
   | "browse"
   | "how-it-works"
   | "plans"
+  | "my-rentals"
   | "partner"
   | "list-item"
+  | "store-rentals"
   | "categories"
   | "vendors"
+  | "promos"
 
 function App() {
   const { bagCount, savedCount, openDrawer } = useCart()
@@ -82,8 +91,10 @@ function App() {
 
   const isStudioPage =
     activePage === "list-item" ||
+    activePage === "store-rentals" ||
     activePage === "categories" ||
     activePage === "vendors" ||
+    activePage === "promos" ||
     activePage === "partner"
 
   const firstName = user?.fullName?.split(" ")[0] || "Account"
@@ -159,6 +170,9 @@ function App() {
               { id: "browse" as const, label: "Browse Closet" },
               { id: "how-it-works" as const, label: "How It Works" },
               { id: "plans" as const, label: "Plans & Pricing" },
+              ...(isAuthenticated
+                ? [{ id: "my-rentals" as const, label: "My Rentals" }]
+                : []),
             ].map((item) => {
               const active = activePage === item.id
               return (
@@ -228,6 +242,18 @@ function App() {
 
                       <button
                         type="button"
+                        onClick={() => navigateTo("store-rentals")}
+                        className="w-full px-3 py-2.5 rounded-xl text-left text-xs font-medium flex items-center gap-2.5 hover:bg-secondary transition-colors"
+                      >
+                        <PackageCheck className="w-4 h-4 text-rose-editorial" />
+                        <div>
+                          <div className="font-semibold text-foreground">Rental Returns</div>
+                          <div className="text-[10px] text-muted-foreground">Confirm returned outfits</div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => {
                           setStudioMenuOpen(false)
                           setIsInventoryModalOpen(true)
@@ -265,6 +291,18 @@ function App() {
                             <div>
                               <div className="font-semibold text-foreground">Categories</div>
                               <div className="text-[10px] text-muted-foreground">Manage departments</div>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => navigateTo("promos")}
+                            className="w-full px-3 py-2.5 rounded-xl text-left text-xs font-medium flex items-center gap-2.5 hover:bg-secondary transition-colors"
+                          >
+                            <Tag className="w-4 h-4 text-rose-editorial" />
+                            <div>
+                              <div className="font-semibold text-foreground">Promo Codes</div>
+                              <div className="text-[10px] text-muted-foreground">Create &amp; toggle discounts</div>
                             </div>
                           </button>
                         </>
@@ -346,6 +384,15 @@ function App() {
                         </div>
                       </div>
 
+                      <button
+                        type="button"
+                        onClick={() => navigateTo("my-rentals")}
+                        className="w-full px-3 py-2 rounded-xl text-left text-xs font-medium flex items-center gap-2 hover:bg-secondary transition-colors"
+                      >
+                        <Package className="w-3.5 h-3.5 text-rose-editorial" />
+                        <span>My Rentals</span>
+                      </button>
+
                       {(user?.role === "Vendor" || isAdmin) && (
                         <button
                           type="button"
@@ -394,6 +441,9 @@ function App() {
               { id: "browse" as const, label: "Browse Closet" },
               { id: "how-it-works" as const, label: "How It Works" },
               { id: "plans" as const, label: "Plans & Pricing" },
+              ...(isAuthenticated
+                ? [{ id: "my-rentals" as const, label: "My Rentals" }]
+                : []),
             ].map((item) => (
               <button
                 key={item.id}
@@ -422,6 +472,13 @@ function App() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => navigateTo("store-rentals")}
+                  className="w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold text-foreground hover:bg-secondary"
+                >
+                  Studio · Rental Returns
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     setMobileMenuOpen(false)
                     setIsInventoryModalOpen(true)
@@ -445,6 +502,13 @@ function App() {
                       className="w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold text-foreground hover:bg-secondary"
                     >
                       Admin · Categories
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo("promos")}
+                      className="w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold text-foreground hover:bg-secondary"
+                    >
+                      Admin · Promo Codes
                     </button>
                   </>
                 )}
@@ -532,15 +596,41 @@ function App() {
           </div>
         )}
 
+        {activePage === "my-rentals" && (
+          <div className="animate-in fade-in duration-300">
+            <MyRentalsPage onBrowseCloset={() => navigateToBrowse()} />
+          </div>
+        )}
+
         {activePage === "partner" && (
           <div className="animate-in fade-in duration-300">
             <PartnerPortalPage
               onNavigateListItem={() => navigateTo("list-item")}
               onNavigateCategories={() => navigateTo("categories")}
               onNavigateVendors={() => navigateTo("vendors")}
+              onNavigateStoreRentals={() => navigateTo("store-rentals")}
+              onNavigatePromos={() => navigateTo("promos")}
               onOpenInventory={() => setIsInventoryModalOpen(true)}
               onBrowseCloset={() => navigateToBrowse()}
             />
+          </div>
+        )}
+
+        {activePage === "store-rentals" && (
+          <div className="animate-in fade-in duration-300">
+            {canAccessStudio ? (
+              <VendorRentalsPage />
+            ) : (
+              <PartnerPortalPage
+                onNavigateListItem={() => navigateTo("list-item")}
+                onNavigateCategories={() => navigateTo("categories")}
+                onNavigateVendors={() => navigateTo("vendors")}
+                onNavigateStoreRentals={() => navigateTo("store-rentals")}
+                onNavigatePromos={() => navigateTo("promos")}
+                onOpenInventory={() => setIsInventoryModalOpen(true)}
+                onBrowseCloset={() => navigateToBrowse()}
+              />
+            )}
           </div>
         )}
 
@@ -553,6 +643,8 @@ function App() {
                 onNavigateListItem={() => navigateTo("list-item")}
                 onNavigateCategories={() => navigateTo("categories")}
                 onNavigateVendors={() => navigateTo("vendors")}
+                onNavigateStoreRentals={() => navigateTo("store-rentals")}
+                onNavigatePromos={() => navigateTo("promos")}
                 onOpenInventory={() => setIsInventoryModalOpen(true)}
                 onBrowseCloset={() => navigateToBrowse()}
               />
@@ -569,6 +661,26 @@ function App() {
                 onNavigateListItem={() => navigateTo("list-item")}
                 onNavigateCategories={() => navigateTo("categories")}
                 onNavigateVendors={() => navigateTo("vendors")}
+                onNavigateStoreRentals={() => navigateTo("store-rentals")}
+                onNavigatePromos={() => navigateTo("promos")}
+                onOpenInventory={() => setIsInventoryModalOpen(true)}
+                onBrowseCloset={() => navigateToBrowse()}
+              />
+            )}
+          </div>
+        )}
+
+        {activePage === "promos" && (
+          <div className="animate-in fade-in duration-300">
+            {isAdmin ? (
+              <PromoCodeManager />
+            ) : (
+              <PartnerPortalPage
+                onNavigateListItem={() => navigateTo("list-item")}
+                onNavigateCategories={() => navigateTo("categories")}
+                onNavigateVendors={() => navigateTo("vendors")}
+                onNavigateStoreRentals={() => navigateTo("store-rentals")}
+                onNavigatePromos={() => navigateTo("promos")}
                 onOpenInventory={() => setIsInventoryModalOpen(true)}
                 onBrowseCloset={() => navigateToBrowse()}
               />
@@ -603,6 +715,8 @@ function App() {
                 onNavigateListItem={() => navigateTo("list-item")}
                 onNavigateCategories={() => navigateTo("categories")}
                 onNavigateVendors={() => navigateTo("vendors")}
+                onNavigateStoreRentals={() => navigateTo("store-rentals")}
+                onNavigatePromos={() => navigateTo("promos")}
                 onOpenInventory={() => setIsInventoryModalOpen(true)}
                 onBrowseCloset={() => navigateToBrowse()}
               />
@@ -747,6 +861,7 @@ function App() {
         onSelectProduct={(id) => setDrawerProductId(id)}
         onBrowseCloset={() => navigateToBrowse()}
         onRequireSignIn={() => setIsSignInOpen(true)}
+        onOpenMyRentals={() => navigateTo("my-rentals")}
       />
 
       <ProductDetailModal

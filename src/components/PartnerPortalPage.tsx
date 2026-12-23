@@ -13,6 +13,8 @@ import {
   LogOut,
   Eye,
   EyeOff,
+  PackageCheck,
+  Tag,
 } from "lucide-react"
 import { useAuth } from "@/context/authUtils"
 import { Button } from "@/components/ui/button"
@@ -23,6 +25,8 @@ interface PartnerPortalPageProps {
   onNavigateListItem: () => void
   onNavigateCategories: () => void
   onNavigateVendors: () => void
+  onNavigateStoreRentals: () => void
+  onNavigatePromos: () => void
   onOpenInventory: () => void
   onBrowseCloset: () => void
 }
@@ -31,6 +35,8 @@ export default function PartnerPortalPage({
   onNavigateListItem,
   onNavigateCategories,
   onNavigateVendors,
+  onNavigateStoreRentals,
+  onNavigatePromos,
   onOpenInventory,
   onBrowseCloset,
 }: PartnerPortalPageProps) {
@@ -217,6 +223,22 @@ export default function PartnerPortalPage({
 
           <button
             type="button"
+            onClick={onNavigateStoreRentals}
+            className="p-7 rounded-3xl bg-card border border-border hover:border-rose-editorial/50 text-left space-y-3 shadow-xs transition-all group"
+          >
+            <div className="w-11 h-11 rounded-2xl bg-blush text-rose-editorial flex items-center justify-center">
+              <PackageCheck className="w-5 h-5" />
+            </div>
+            <h2 className="font-serif text-2xl font-semibold text-foreground group-hover:text-rose-editorial transition-colors">
+              Rental Orders &amp; Returns
+            </h2>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Track active customer rentals, inspect returned outfits, restore stock, and unlock customers for their next order.
+            </p>
+          </button>
+
+          <button
+            type="button"
             onClick={onOpenInventory}
             className="p-7 rounded-3xl bg-card border border-border hover:border-rose-editorial/50 text-left space-y-3 shadow-xs transition-all group"
           >
@@ -262,6 +284,22 @@ export default function PartnerPortalPage({
                 </h2>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Manage storefront departments and subcategories across the platform.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={onNavigatePromos}
+                className="p-7 rounded-3xl bg-card border border-border hover:border-rose-editorial/50 text-left space-y-3 shadow-xs transition-all group"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-blush text-rose-editorial flex items-center justify-center">
+                  <Tag className="w-5 h-5" />
+                </div>
+                <h2 className="font-serif text-2xl font-semibold text-foreground group-hover:text-rose-editorial transition-colors">
+                  Promo Codes
+                </h2>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Create PKR or percentage discount codes and enable or disable active promotions.
                 </p>
               </button>
             </>
